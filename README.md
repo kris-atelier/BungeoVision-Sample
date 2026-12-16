@@ -58,6 +58,30 @@ python3 agent_demo.py combined --ollama-model YOUR_LOCAL_MODEL
 
 The adapter sends only synthetic fixture IDs, ROI coordinates and tool schemas to `127.0.0.1:11434`. Use a trusted local-only Ollama installation; do not select cloud or relayed models. A loopback endpoint and model-name filter do not themselves guarantee that a server cannot relay a request. The host never downloads or starts a model and does not silently fall back to scripted decisions if the model is unavailable. The model adapter tests use mocks; a live Ollama model was not tested. The final summary is deliberately constructed from validated tool data rather than generated prose.
 
+### Reproduce a real TDD cycle
+
+The host must reject missing or unsupported units before summarizing either
+measured or abstained evidence. The following commits record that change in
+order; the red commit deliberately fails its new test.
+
+| Step | Commit | Observed result |
+| --- | --- | --- |
+| Red | `d63dfd7201b47cbcb582c3379f160709ec917b6d` | Four subtest failures: `DemoError not raised` for missing or percent units on measured and abstained fixtures. |
+| Green | `9a32ff259a1f9fa8cda9964b2fddc745d2ff2b7b` | Minimal metadata guard; targeted test and all 26 tests passed. |
+| Refactor | `eebd7f06d855783fc9ea2829b3b449f7b19ddb37` | Extract shared metadata validation; all 26 tests still passed. |
+
+In a clone, use a detached worktree to reproduce the failure without changing
+your current branch:
+
+```sh
+git worktree add --detach ../bungeovision-tdd-red d63dfd7
+(cd ../bungeovision-tdd-red && python3 -m unittest -v test_agent_demo.AgentDemoTests.test_rejects_mcp_evidence_with_wrong_or_missing_units)
+# Expected exit: 1, with four failing subtests.
+git worktree remove ../bungeovision-tdd-red
+python3 -m unittest -q
+# Current branch: all tests pass.
+```
+
 ### Real MCP client / coding agent integration
 
 Start the server through a compatible MCP host with `python3 /absolute/path/to/BungeoVision-Sample/mcp_server.py` over stdio. It implements the tools-only MCP 2025-11-25 lifecycle and does not claim support for every MCP feature, transport or client version. For example, with an existing Codex CLI session/account and the repository as working directory:
