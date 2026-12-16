@@ -1,7 +1,7 @@
 # BungeoVision Sample
 
-A small, synthetic-only computer vision demo that separates measurements from
-inferences. It estimates a frame-wide RGB shift using a control area, reports
+A small, synthetic-only computer vision and agent-tool integration demo that
+separates measurements from inferences. It estimates a frame-wide RGB shift using a control area, reports
 remaining local changes inside a specified region, and abstains when its
 assumptions fail.
 
@@ -20,6 +20,58 @@ Open the generated `comparison.svg` locally to compare the reference and
 candidate side by side. The dashed box marks the analysis region. Existing
 SVGs are not overwritten. The shell redirection shown above can overwrite
 `report.json`; use a fresh filename or omit redirection to print to stdout. Use `python3 vision_sample.py --help` to list options.
+
+## Agent and MCP example
+
+The analysis engine is also a local, read-only [Model Context Protocol (MCP)](https://modelcontextprotocol.io/specification/2025-11-25) tool server. The agent-facing interface is deliberately separate from the pixel algorithm. A host discovers typed tools, selects one for the objective, validates arguments and evidence, and either reports observations or abstains.
+
+```mermaid
+flowchart LR
+    G[Objective] --> P[Planner]
+    P --> V[Allowlist and call budget]
+    V --> M[MCP stdio client]
+    M --> S[MCP server]
+    S --> E[Synthetic vision engine]
+    E --> S --> M
+    M --> Q[Evidence validation]
+    Q --> R[Grounded summary or abstention]
+```
+
+### Offline, reproducible agent host
+
+```sh
+python3 agent_demo.py combined
+python3 agent_demo.py occluded
+python3 agent_demo.py bad-control --roi 0 0 12 24
+python3 -m unittest -v
+```
+
+The default planner is **deterministic, not an LLM**. It performs a real subprocess MCP handshake (`initialize`, `notifications/initialized`), discovers two tools (`tools/list`), calls `list_fixtures` and `analyze_fixture` (`tools/call`), validates the structured response and emits an auditable JSON trace. The host limits each objective to two calls; it blocks tool names and arguments outside the original synthetic request. `combined` yields 64 changed ROI pixels and RGB offset `[12,12,12]`; `occluded` returns `indeterminate`, with no inference. No image files, network, model, account, or credentials are needed.
+
+### LLM-driven tool selection (optional local planner)
+
+An already running Ollama instance with a locally installed tool-capable model can propose a tool call using the schemas discovered over MCP:
+
+```sh
+python3 agent_demo.py combined --ollama-model YOUR_LOCAL_MODEL
+```
+
+The adapter sends only synthetic fixture IDs, ROI coordinates and tool schemas to `127.0.0.1:11434`. Use a local-only Ollama installation; do not select cloud or relayed models. The host never downloads or starts a model and does not silently fall back to scripted decisions if the model is unavailable. The model adapter tests use mocks; a live Ollama model was not tested. The final summary is deliberately constructed from validated tool data rather than generated prose.
+
+### Real MCP client / coding agent integration
+
+Start the server through a compatible MCP host with `python3 /absolute/path/to/BungeoVision-Sample/mcp_server.py` over stdio. It implements the tools-only MCP 2025-11-25 lifecycle and does not claim support for every MCP feature, transport or client version. For example, with an existing Codex CLI session/account and the repository as working directory:
+
+```sh
+codex exec --sandbox read-only \
+  -c 'mcp_servers.sample_vision.command="python3"' \
+  -c 'mcp_servers.sample_vision.args=["mcp_server.py"]' \
+  'Use sample_vision MCP tools to list fixtures, analyze combined and occluded, and report only actual tool results.'
+```
+
+Follow your host's normal approval controls; the Codex example uses your account's normal usage allowance. The server exposes no arbitrary-path, shell, write, or remote URL tools. It is not a production authentication or sandbox system.
+
+**Verified interoperability:** an independent Python MCP SDK 1.28.1 client negotiated the protocol, discovered both tools, analyzed synthetic fixtures, and rejected external-path inputs. A real Codex CLI 0.174.0 agent also completed three native MCP tool calls and correctly reported a measured change and a withheld inference; see the [selected execution trace](examples/live_mcp_trace.json). The trace contains only synthetic tool-call fields, not a full transcript. This verifies actual agent–MCP integration on the tested host, not arbitrary LLM accuracy or direct integration with every chat application.
 
 ## How it works
 
@@ -73,9 +125,10 @@ residuals without triggering abstention. A low control residual is not
 evidence of cause or calibrated confidence.
 
 `vision_sample.py` contains the generator, deterministic comparison functions,
-SVG renderer, and CLI. The tests cover the case matrix, input bounds,
-reproducibility, fixed output handling, and a CLI run with socket creation
-disabled. All visual assets are generated at runtime. No third-party code,
+SVG renderer, and CLI. `mcp_server.py` exposes the two read-only tools;
+`agent_demo.py` contains the constrained MCP host and optional local-model planner.
+The tests cover vision cases, input bounds, reproducibility, output handling,
+real subprocess MCP calls, malformed inputs, abstention and mocked-model policy. All visual assets are generated at runtime. No third-party code,
 models, or assets are bundled.
 
 ## License

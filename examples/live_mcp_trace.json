@@ -1,0 +1,175 @@
+{
+  "description": "Selected tool-call fields from an actual Codex CLI agent session against the local synthetic MCP server. Host identifiers, timestamps, account metadata, token usage and unrelated logs are intentionally omitted. This is not a full raw transcript.",
+  "host": "Codex CLI 0.174.0",
+  "protocol_version": "2025-11-25",
+  "calls": [
+    {
+      "tool": "list_fixtures",
+      "arguments": {},
+      "structured_result": {
+        "fixtures": [
+          "identical",
+          "global",
+          "local",
+          "combined",
+          "clipped",
+          "occluded",
+          "bad-control"
+        ]
+      }
+    },
+    {
+      "tool": "analyze_fixture",
+      "arguments": {
+        "fixture": "combined"
+      },
+      "structured_result": {
+        "schema_version": "1.0",
+        "fixture": "combined",
+        "coordinate_system": "zero-based top-left; ROI x0,y0 inclusive, x1,y1 exclusive",
+        "frame_dimensions_px": [
+          24,
+          24
+        ],
+        "roi": [
+          8,
+          8,
+          16,
+          16
+        ],
+        "units": {
+          "rgb_and_brightness": "8-bit encoded intensity",
+          "counts": "pixels"
+        },
+        "conditions": "registered synthetic grids; additive RGB shift; fixed control strips outside ROI",
+        "control_row_bands": [
+          [
+            0,
+            4
+          ],
+          [
+            20,
+            24
+          ]
+        ],
+        "before": {
+          "mean_rgb": [
+            88.0,
+            128.0,
+            160.0
+          ],
+          "mean_brightness": 125.333,
+          "dark_pixels": 0,
+          "bright_pixels": 0,
+          "endpoint_pixels": 0
+        },
+        "after": {
+          "mean_rgb": [
+            102.222,
+            140.0,
+            170.222
+          ],
+          "mean_brightness": 137.481,
+          "dark_pixels": 0,
+          "bright_pixels": 0,
+          "endpoint_pixels": 0
+        },
+        "control_count": 192,
+        "control_half_counts": {
+          "left": 96,
+          "right": 96
+        },
+        "roi_count": 64,
+        "known_invalid_count": 0,
+        "status": "ok",
+        "uncertainty": [],
+        "inference": {
+          "estimated_global_rgb_offset": [
+            12.0,
+            12.0,
+            12.0
+          ],
+          "control_max_abs_residual": 0.0,
+          "roi_changed_pixels": 64,
+          "roi_changed_bounds": [
+            8,
+            8,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "tool": "analyze_fixture",
+      "arguments": {
+        "fixture": "occluded"
+      },
+      "structured_result": {
+        "schema_version": "1.0",
+        "fixture": "occluded",
+        "coordinate_system": "zero-based top-left; ROI x0,y0 inclusive, x1,y1 exclusive",
+        "frame_dimensions_px": [
+          24,
+          24
+        ],
+        "roi": [
+          8,
+          8,
+          16,
+          16
+        ],
+        "units": {
+          "rgb_and_brightness": "8-bit encoded intensity",
+          "counts": "pixels"
+        },
+        "conditions": "registered synthetic grids; additive RGB shift; fixed control strips outside ROI",
+        "control_row_bands": [
+          [
+            0,
+            4
+          ],
+          [
+            20,
+            24
+          ]
+        ],
+        "before": {
+          "mean_rgb": [
+            88.0,
+            128.0,
+            160.0
+          ],
+          "mean_brightness": 125.333,
+          "dark_pixels": 0,
+          "bright_pixels": 0,
+          "endpoint_pixels": 0
+        },
+        "after": {
+          "mean_rgb": [
+            87.222,
+            126.667,
+            158.222
+          ],
+          "mean_brightness": 124.037,
+          "dark_pixels": 8,
+          "bright_pixels": 0,
+          "endpoint_pixels": 0
+        },
+        "control_count": 192,
+        "control_half_counts": {
+          "left": 96,
+          "right": 96
+        },
+        "roi_count": 64,
+        "known_invalid_count": 8,
+        "status": "indeterminate",
+        "uncertainty": [
+          "known_fixture_occlusion"
+        ],
+        "inference": null
+      }
+    }
+  ],
+  "outcome": "The agent correctly reported the observed RGB offset, ROI pixel count, and occlusion-based abstention. No private or real image input was used."
+}
