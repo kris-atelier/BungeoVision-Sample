@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+comparison.svg
+report.json
+.venv/
+.DS_Store
