@@ -24,6 +24,18 @@ class AgentDemoTests(unittest.TestCase):
         self.assertTrue(report["summary"].startswith("Abstained: "))
         self.assertIsNone(report["evidence"]["inference"])
 
+    def test_rejects_mcp_evidence_with_wrong_or_missing_units(self):
+        for fixture in ("combined", "occluded"):
+            for units in (None, {"rgb_and_brightness": "percent", "counts": "pixels"}):
+                with self.subTest(fixture=fixture, units=units):
+                    evidence, _, _ = compare(fixture)
+                    if units is None:
+                        evidence.pop("units")
+                    else:
+                        evidence["units"] = units
+                    with self.assertRaisesRegex(DemoError, "Invalid evidence units"):
+                        summarize(evidence, fixture, None)
+
     @patch("agent_demo.ollama_plan")
     def test_mock_model_proposal_real_mcp_dispatch(self, planner):
         planner.side_effect = [(CATALOG, {}), (ANALYZE, {"fixture": "local"})]
