@@ -4,3 +4,23 @@ comparison.svg
 report.json
 .venv/
 .DS_Store
+
+# This synthetic-only demo never needs private inputs or credentials.
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.jpg
+*.jpeg
+*.png
+*.heic
+*.mp4
+*.mov
+*.zip
+*.onnx
+*.safetensors
+*.log
+private/
+secrets/
+cache/
