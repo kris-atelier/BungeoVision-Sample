@@ -76,5 +76,8 @@ evidence of cause or calibrated confidence.
 SVG renderer, and CLI. The tests cover the case matrix, input bounds,
 reproducibility, fixed output handling, and a CLI run with socket creation
 disabled. All visual assets are generated at runtime. No third-party code,
-models, or assets are bundled. No separate software license is included
-in this candidate.
+models, or assets are bundled.
+
+## License
+
+Released under the [MIT License](LICENSE).
