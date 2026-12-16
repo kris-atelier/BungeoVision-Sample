@@ -146,6 +146,10 @@ def summarize(report, fixture, roi):
         or report.get("frame_dimensions_px") != [SIZE, SIZE]
     ):
         raise DemoError("MCP evidence did not match the requested fixture and ROI")
+    if report.get("units") != {
+        "rgb_and_brightness": "8-bit encoded intensity", "counts": "pixels",
+    }:
+        raise DemoError("Invalid evidence units")
     reasons = report.get("uncertainty")
     if not isinstance(reasons, list) or any(
         reason not in ("known_fixture_occlusion", "channel_endpoint",
