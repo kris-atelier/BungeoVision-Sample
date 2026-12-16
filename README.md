@@ -18,7 +18,8 @@ python3 -m unittest -v
 
 Open the generated `comparison.svg` locally to compare the reference and
 candidate side by side. The dashed box marks the analysis region. Existing
-SVGs are not overwritten. Use `python3 vision_sample.py --help` to list options.
+SVGs are not overwritten. The shell redirection shown above can overwrite
+`report.json`; use a fresh filename or omit redirection to print to stdout. Use `python3 vision_sample.py --help` to list options.
 
 ## How it works
 
@@ -33,7 +34,7 @@ SVGs are not overwritten. Use `python3 vision_sample.py --help` to list options.
    ambiguous rather than proved clipping.
 3. **Check:** The fixture has designated calibration strips at rows `[0,4)`
    and `[20,24)`. Exclude any pixels inside the user-selected ROI and require at
-   least 32 remaining controls. Check for known invalid pixels, endpoints,
+   least 16 remaining controls on **each** image half (at least 32 total). Check for known invalid pixels, endpoints,
    and nonuniform control. A nonuniform event in a control strip triggers
    abstention; the strips are fixture design, not automatically selected.
 4. **Compare:** Estimate each global channel offset using the median control
@@ -65,8 +66,11 @@ ROI reports no local change there, not no change anywhere in the frame.
 
 This demo does not register images, model exposure nonlinearity or gamma,
 infer causes, estimate confidence probabilities, analyze video time series,
-or ingest real images. A uniform control change other than the simulated
-global shift can bias the estimate; no image-only method here proves cause.
+or ingest real images. Balanced controls help detect the half-frame bias
+fixture but do not prove that controls are unchanged. If both strips undergo
+the same local change, it can masquerade as a global shift and bias ROI
+residuals without triggering abstention. A low control residual is not
+evidence of cause or calibrated confidence.
 
 `vision_sample.py` contains the generator, deterministic comparison functions,
 SVG renderer, and CLI. The tests cover the case matrix, input bounds,

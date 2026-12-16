@@ -11,6 +11,7 @@ Frame = list[RGB]
 EVENT_BOUNDS = (8, 8, 16, 16)
 ROI = (8, 8, 16, 16)
 CONTROL_ROWS = (0, 4, 20, 24)
+MIN_CONTROLS_PER_HALF = 16
 CASES = ("identical", "global", "local", "combined", "clipped", "occluded", "bad-control")
 
 
@@ -68,6 +69,8 @@ def compare(name: str, roi: Box = ROI) -> tuple[dict, Frame, Frame]:
     eligible = set(range(top_start * SIZE, top_end * SIZE))
     eligible.update(range(bottom_start * SIZE, bottom_end * SIZE))
     control = sorted(eligible.difference(target))
+    left_count = sum(i % SIZE < SIZE // 2 for i in control)
+    right_count = len(control) - left_count
     report = {
         "schema_version": "1.0",
         "fixture": name,
@@ -82,6 +85,7 @@ def compare(name: str, roi: Box = ROI) -> tuple[dict, Frame, Frame]:
         "before": metrics(before),
         "after": metrics(after),
         "control_count": len(control),
+        "control_half_counts": {"left": left_count, "right": right_count},
         "roi_count": len(target),
         "known_invalid_count": len(invalid),
         "status": "indeterminate",
@@ -92,8 +96,8 @@ def compare(name: str, roi: Box = ROI) -> tuple[dict, Frame, Frame]:
         report["uncertainty"].append("known_fixture_occlusion")
     if report["before"]["endpoint_pixels"] or report["after"]["endpoint_pixels"]:
         report["uncertainty"].append("channel_endpoint")
-    if len(control) < 32:
-        report["uncertainty"].append("insufficient_control")
+    if min(left_count, right_count) < MIN_CONTROLS_PER_HALF:
+        report["uncertainty"].append("insufficient_control_coverage")
     if not report["uncertainty"]:
         differences = [tuple(b - a for a, b in zip(first, second))
                        for first, second in zip(before, after)]

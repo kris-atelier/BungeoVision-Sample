@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from vision_sample import compare, main, render_svg
+from vision_sample import SIZE, compare, main, metrics, render_svg
 
 
 class ComparisonTests(unittest.TestCase):
@@ -39,7 +39,47 @@ class ComparisonTests(unittest.TestCase):
 
     def test_insufficient_control(self) -> None:
         report, _, _ = compare("global", (0, 0, 24, 24))
-        self.assertEqual(report["uncertainty"], ["insufficient_control"])
+        self.assertEqual(report["uncertainty"], ["insufficient_control_coverage"])
+
+    def test_control_coverage_on_both_halves(self) -> None:
+        for roi in [(0, 0, 12, 24), (12, 0, 24, 24)]:
+            with self.subTest(roi=roi):
+                report, _, _ = compare("bad-control", roi)
+                self.assertEqual(report["uncertainty"], ["insufficient_control_coverage"])
+                self.assertIsNone(report["inference"])
+        for roi, expected, status in [
+            ((0, 0, 10, 24), 16, "ok"),
+            ((0, 0, 11, 24), 8, "indeterminate"),
+            ((0, 0, 9, 23), 33, "ok"),
+        ]:
+            with self.subTest(roi=roi):
+                report, _, _ = compare("global", roi)
+                self.assertEqual(report["control_half_counts"]["left"], expected)
+                self.assertEqual(report["status"], status)
+
+    def test_metrics_boundaries(self) -> None:
+        frame = [(0, 48, 48), (33, 33, 33), (223, 223, 223), (255, 210, 207)]
+        self.assertEqual(metrics(frame), {
+            "mean_rgb": [127.75, 128.5, 127.75],
+            "mean_brightness": 128.0,
+            "dark_pixels": 1, "bright_pixels": 1, "endpoint_pixels": 2,
+        })
+
+    def test_channel_offsets_and_residual_thresholds(self) -> None:
+        before = [(112, 112, 112)] * (SIZE * SIZE)
+        after = [(122, 108, 115)] * (SIZE * SIZE)
+        after[0] = (124, 108, 115)  # Exactly the accepted control residual.
+        after[SIZE * 8 + 8] = (125, 108, 115)  # Exactly the unchanged ROI boundary.
+        after[SIZE * 8 + 9] = (122, 104, 115)
+        with patch("vision_sample.fixture", return_value=(before, after, set())):
+            report, _, _ = compare("combined")
+            self.assertEqual(report["inference"]["estimated_global_rgb_offset"], [10, -4, 3])
+            self.assertEqual(report["inference"]["control_max_abs_residual"], 2)
+            self.assertEqual(report["inference"]["roi_changed_pixels"], 1)
+            self.assertEqual(report["inference"]["roi_changed_bounds"], [9, 8, 10, 9])
+            after[0] = (125, 108, 115)
+            report, _, _ = compare("combined")
+            self.assertEqual(report["uncertainty"], ["nonuniform_control"])
 
     def test_bounds_and_validation(self) -> None:
         for roi in [(-1, 0, 1, 1), (0, 0, 25, 1), (1, 1, 1, 2), (0, 0, 1.5, 2)]:
