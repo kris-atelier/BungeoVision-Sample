@@ -45,8 +45,23 @@ class ComparisonTests(unittest.TestCase):
         for roi in [(-1, 0, 1, 1), (0, 0, 25, 1), (1, 1, 1, 2), (0, 0, 1.5, 2)]:
             with self.subTest(roi=roi), self.assertRaisesRegex(ValueError, "ROI"):
                 compare("global", roi)
-        report, _, _ = compare("local", (23, 23, 24, 24))
-        self.assertEqual(report["inference"]["roi_changed_bounds"], [23, 23, 24, 24])
+        report, _, _ = compare("local", (15, 15, 16, 16))
+        self.assertEqual(report["inference"]["roi_changed_bounds"], [15, 15, 16, 16])
+
+    def test_fixture_is_independent_of_roi(self) -> None:
+        default, first, second = compare("combined")
+        partial, first_again, second_again = compare("combined", (12, 12, 20, 20))
+        excluded, _, _ = compare("combined", (16, 8, 20, 16))
+        self.assertEqual((first, second), (first_again, second_again))
+        self.assertEqual(default["inference"]["roi_changed_pixels"], 64)
+        self.assertEqual(partial["inference"]["roi_changed_pixels"], 16)
+        self.assertEqual(partial["inference"]["roi_changed_bounds"], [12, 12, 16, 16])
+        self.assertEqual(excluded["inference"]["roi_changed_pixels"], 0)
+        self.assertEqual(excluded["inference"]["estimated_global_rgb_offset"], [12] * 3)
+
+    def test_unknown_fixture_at_comparison_entry(self) -> None:
+        with self.assertRaisesRegex(ValueError, "unknown fixture"):
+            compare("not-a-fixture")
 
     def test_determinism_and_svg(self) -> None:
         report, before, after = compare("combined")

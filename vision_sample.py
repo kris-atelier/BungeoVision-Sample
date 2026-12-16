@@ -8,7 +8,9 @@ SIZE = 24
 Box = tuple[int, int, int, int]
 RGB = tuple[int, int, int]
 Frame = list[RGB]
+EVENT_BOUNDS = (8, 8, 16, 16)
 ROI = (8, 8, 16, 16)
+CONTROL_ROWS = (0, 4, 20, 24)
 CASES = ("identical", "global", "local", "combined", "clipped", "occluded", "bad-control")
 
 
@@ -17,12 +19,12 @@ def inside(x: int, y: int, box: Box) -> bool:
     return x0 <= x < x1 and y0 <= y < y1
 
 
-def fixture(name: str, roi: Box) -> tuple[Frame, Frame, set[int]]:
+def fixture(name: str) -> tuple[Frame, Frame, set[int]]:
     """Generate two registered grids and explicitly known invalid pixels."""
     before, after, invalid = [], [], set()
     for y in range(SIZE):
         for x in range(SIZE):
-            local = inside(x, y, roi)
+            local = inside(x, y, EVENT_BOUNDS)
             patch = ((x // 4 + y // 4) % 2) * 32
             rgb = (72 + patch, 112 + patch, 144 + patch)
             shift = (12, 12, 12) if name in ("global", "combined") else (0, 0, 0)
@@ -33,7 +35,7 @@ def fixture(name: str, roi: Box) -> tuple[Frame, Frame, set[int]]:
             candidate = tuple(v + d for v, d in zip(rgb, shift))
             if local and name == "clipped":
                 candidate = (255, 255, 255)
-            if local and name == "occluded" and x == roi[0]:
+            if local and name == "occluded" and x == EVENT_BOUNDS[0]:
                 invalid.add(len(before))
                 candidate = (32, 32, 32)
             before.append(rgb)
@@ -60,9 +62,12 @@ def compare(name: str, roi: Box = ROI) -> tuple[dict, Frame, Frame]:
     x0, y0, x1, y1 = roi
     if not (0 <= x0 < x1 <= SIZE and 0 <= y0 < y1 <= SIZE):
         raise ValueError(f"ROI must be nonempty and within {SIZE} × {SIZE}")
-    before, after, invalid = fixture(name, roi)
+    before, after, invalid = fixture(name)
     target = [i for i in range(SIZE**2) if inside(i % SIZE, i // SIZE, roi)]
-    control = sorted(set(range(SIZE**2)) - set(target))
+    top_start, top_end, bottom_start, bottom_end = CONTROL_ROWS
+    eligible = set(range(top_start * SIZE, top_end * SIZE))
+    eligible.update(range(bottom_start * SIZE, bottom_end * SIZE))
+    control = sorted(eligible.difference(target))
     report = {
         "schema_version": "1.0",
         "fixture": name,
@@ -70,7 +75,10 @@ def compare(name: str, roi: Box = ROI) -> tuple[dict, Frame, Frame]:
         "frame_dimensions_px": [SIZE, SIZE],
         "roi": list(roi),
         "units": {"rgb_and_brightness": "8-bit encoded intensity", "counts": "pixels"},
-        "conditions": "registered synthetic grids; additive RGB shift; control outside ROI",
+        "conditions": (
+            "registered synthetic grids; additive RGB shift; fixed control strips outside ROI"
+        ),
+        "control_row_bands": [[top_start, top_end], [bottom_start, bottom_end]],
         "before": metrics(before),
         "after": metrics(after),
         "control_count": len(control),

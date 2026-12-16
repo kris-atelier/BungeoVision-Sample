@@ -24,14 +24,18 @@ SVGs are not overwritten. Use `python3 vision_sample.py --help` to list options.
 
 1. **Generate:** Each fixture produces two registered 24 × 24 synthetic grids
    of RGB patches. The occlusion fixture supplies a known invalid-pixel mask;
-   it does not demonstrate automatic occlusion detection.
+   it does not demonstrate automatic occlusion detection. The local event
+   occupies fixed coordinates `[8,8,16,16)`, independent of the chosen ROI.
 2. **Measure:** Frame-wide channel means and brightness (an arithmetic mean
    of encoded RGB, not perceptual luminance) use the 8-bit intensity scale.
    Dark and bright counts use brightness ≤32 and ≥224. Endpoint count measures
    any channel at 0 or 255; these endpoints are conservatively treated as
    ambiguous rather than proved clipping.
-3. **Check:** The control region is outside the ROI and needs at least 32
-   pixels. Check for known invalid pixels, endpoints, and nonuniform control.
+3. **Check:** The fixture has designated calibration strips at rows `[0,4)`
+   and `[20,24)`. Exclude any pixels inside the user-selected ROI and require at
+   least 32 remaining controls. Check for known invalid pixels, endpoints,
+   and nonuniform control. A nonuniform event in a control strip triggers
+   abstention; the strips are fixture design, not automatically selected.
 4. **Compare:** Estimate each global channel offset using the median control
    difference. Subtract the offsets; abstain if any control residual exceeds
    2 in any channel. Mark ROI changes when the largest absolute residual
@@ -43,9 +47,9 @@ SVGs are not overwritten. Use `python3 vision_sample.py --help` to list options.
 
 Example: `combined` returns `status: "ok"`, an estimated RGB offset of
 `[12,12,12]`, and 64 changed ROI pixels bounded by `[8,8,16,16]`. Changing the
-ROI is supported, e.g. `python3 vision_sample.py local --roi 4 4 10 10`; this
-changes where the synthetic local event is generated as well as where it is
-measured.
+ROI is supported: `python3 vision_sample.py local --roi 4 4 10 10` measures
+only 4 changed pixels inside the selected part of the event. A nonoverlapping
+ROI reports no local change there, not no change anywhere in the frame.
 
 | Fixture | Expected outcome with default ROI |
 | --- | --- |
