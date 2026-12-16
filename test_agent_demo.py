@@ -1,10 +1,11 @@
 """Real subprocess MCP tests and explicitly mocked local-model tests."""
 
 import json
+import queue
 import unittest
 from unittest.mock import Mock, patch
 
-from agent_demo import ANALYZE, CATALOG, DemoError, ollama_plan, run, summarize
+from agent_demo import ANALYZE, CATALOG, Client, DemoError, ollama_plan, run, summarize
 from vision_sample import compare
 
 
@@ -40,6 +41,29 @@ class AgentDemoTests(unittest.TestCase):
                 DemoError, "rejected"
             ):
                 run("combined", model="test-model")
+
+    def test_client_rejects_wrong_id_and_invalid_lifecycle_response(self):
+        # Isolate envelope validation with an explicitly mocked transport.
+        for line in (b'{"jsonrpc":"2.0","id":9,"result":{}}\n',
+                     b'{"jsonrpc":"2.0","id":1,"error":{"code":-32002}}\n',
+                     b'not-json\n', b''):
+            with self.subTest(line=line):
+                client = Client.__new__(Client)
+                client.process = Mock()
+                client.lines = queue.Queue(maxsize=1)
+                client.sequence = 0
+                client.lines.put(line)
+                with self.assertRaises(DemoError):
+                    client.send("initialize")
+
+    def test_client_stops_on_timeout(self):
+        client = Client.__new__(Client)
+        client.process = Mock()
+        client.lines = Mock()
+        client.lines.get.side_effect = queue.Empty
+        client.sequence = 0
+        with self.assertRaisesRegex(DemoError, "timed out"):
+            client.send("tools/list")
 
     def test_rejects_inconsistent_evidence(self):
         report, _, _ = compare("combined")

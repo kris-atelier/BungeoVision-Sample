@@ -56,7 +56,7 @@ An already running Ollama instance with a locally installed tool-capable model c
 python3 agent_demo.py combined --ollama-model YOUR_LOCAL_MODEL
 ```
 
-The adapter sends only synthetic fixture IDs, ROI coordinates and tool schemas to `127.0.0.1:11434`. Use a local-only Ollama installation; do not select cloud or relayed models. The host never downloads or starts a model and does not silently fall back to scripted decisions if the model is unavailable. The model adapter tests use mocks; a live Ollama model was not tested. The final summary is deliberately constructed from validated tool data rather than generated prose.
+The adapter sends only synthetic fixture IDs, ROI coordinates and tool schemas to `127.0.0.1:11434`. Use a trusted local-only Ollama installation; do not select cloud or relayed models. A loopback endpoint and model-name filter do not themselves guarantee that a server cannot relay a request. The host never downloads or starts a model and does not silently fall back to scripted decisions if the model is unavailable. The model adapter tests use mocks; a live Ollama model was not tested. The final summary is deliberately constructed from validated tool data rather than generated prose.
 
 ### Real MCP client / coding agent integration
 
