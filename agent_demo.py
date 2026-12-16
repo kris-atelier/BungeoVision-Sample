@@ -138,7 +138,8 @@ def ollama_plan(model, messages, tools):
         con.close()
 
 
-def summarize(report, fixture, roi):
+def evidence_roi(report, fixture, roi):
+    """Validate shared evidence metadata for measured and abstained results."""
     expected = list(ROI) if roi is None else roi
     if (
         report.get("schema_version") != "1.0" or report.get("fixture") != fixture
@@ -150,6 +151,11 @@ def summarize(report, fixture, roi):
         "rgb_and_brightness": "8-bit encoded intensity", "counts": "pixels",
     }:
         raise DemoError("Invalid evidence units")
+    return expected
+
+
+def summarize(report, fixture, roi):
+    expected = evidence_roi(report, fixture, roi)
     reasons = report.get("uncertainty")
     if not isinstance(reasons, list) or any(
         reason not in ("known_fixture_occlusion", "channel_endpoint",
